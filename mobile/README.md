@@ -1,0 +1,35 @@
+# Word Scramble Master, mobile
+
+React Native rebuild of the roguelike. This folder does not replace the Flask PWA or the Vite app in `src/`. Nothing here is wired to a screen yet.
+
+A word clears its tiles. Tiles above fall down the column, and the gaps at the top are filled from the level's letter bag. Some of those tiles are worth more. A few are enchanted. Shop cards are still bought between levels and still die with the run. An enchantment is spent when its tile is cleared.
+
+The same word can be found again later, because the tiles that spelled it are gone. A word shorter than the level's minimum scores 0 but still clears, so a board with no legal word can be dug through. If a deal has no word of three or more letters at all, the board shakes once.
+
+`src/game/board.ts` is the board. `src/game/economy.ts` is the shop and the target curve. Numbers are the knobs. Change them and rerun the sim.
+
+## Try it
+
+Node 22 or newer, from the repo root:
+
+```bash
+node --experimental-strip-types mobile/scripts/simulate-economy.ts
+```
+
+No install. The script prints four words on one seeded board, checks that a cleared column drops the survivors to the bottom, and exits with an error if a profile's median run no longer dies on the level below.
+
+Marks on the printed board: `E` plain, `E.` silver (that letter ×2), `E:` gold (×3), `E^` ember (the word ×2), `*` wild, `E$` coin (+4, banked only if the level is cleared), `E~` echo (the next word that scores ×1.5).
+
+## What the curve says
+
+Forty runs, seeds 1 to 40. The median is the middle run.
+
+- Casual, buys nothing: dies on level 2.
+- Casual, Vowel Crusher then Perfect Storm: dies on level 8. Level 6 (no 3-letter words) does not end this run. A 4-letter word pays more, and the board refills.
+- Skilled, buys nothing: dies on level 5. The longest of these runs reach level 7, and none go past it.
+- Skilled, opens on Word Titan: also dies on level 5. A 4×4 almost never offers the 6-letter word Titan pays on, so the early walls arrive with no card helping.
+- Skilled, Vowel Crusher then Score Doubler then Word God: dies on level 13, the first level that demands 5-letter words.
+
+Word God is +4 on every tile of the word, before the other multipliers. The old +100 a word was tuned for one static board. On a board that refills, that bonus ends the run at the first shop.
+
+The sim uses the offline word list in `src/utils/wordDictionary.ts` (1,117 words, 132 of them three letters long). A fuller dictionary will find more words on the same letters. Vowel Void, the clock and the diagonal ban are in. Palindrome bonus, symmetry and the consonant bonus are not.
