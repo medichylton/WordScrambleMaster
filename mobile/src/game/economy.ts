@@ -4,30 +4,17 @@
  *
  * Prices are the top of the bands in the README (common 15-20, uncommon 25-40,
  * rare 50-80, legendary 100-150), so the next rarity is not free in the same shop.
- * Score targets replace the reducer formula floor(30 * 1.15^(level-1)), which a
- * single 3-letter word already beats.
+ * The score of a level comes from the falling board, not from a fixed word list.
+ * Targets are round(50 * 1.42^(level-1)). Across seeds 1 to 40 that is the
+ * curve where a casual run dies on level 2, the short-word shop dies on
+ * level 8, an unbuilt skilled run dies on level 5, and Vowel Crusher plus
+ * Score Doubler plus Word God dies on level 13.
  */
-
-export const WORD_POINTS: Record<number, number> = {
-  2: 8,
-  3: 12,
-  4: 18,
-  5: 25,
-  6: 35,
-  7: 50,
-  8: 70,
-};
-
-export function wordPoints(length: number): number {
-  if (length < 2) return 0;
-  if (length >= 8) return WORD_POINTS[8];
-  return WORD_POINTS[length] ?? 0;
-}
 
 export const STARTING_COINS = 15;
 export const RUN_LEVELS = 15;
-export const TARGET_BASE = 75;
-export const TARGET_GROWTH = 1.35;
+export const TARGET_BASE = 50;
+export const TARGET_GROWTH = 1.42;
 
 /** Stake multipliers from gameReducer, not the 1-5x table in types/game.ts. */
 export const STAKES = {
@@ -93,30 +80,21 @@ export const CARDS: Record<CardId, Card> = {
 };
 
 /**
- * Score one level from an ordered list of word lengths.
- * Vowel Crusher is the README's 3x only. The extra +25 per vowel is not applied:
- * on top of 3x it lets one common card clear the run, so the shop stops mattering.
+ * Added to every tile in the word, before the length bonus and the other cards.
+ * The old +100 per word was tuned for one static board. A refilled board is ten
+ * words, and +100 on each of them ends the run at the first shop.
  */
-export function scoreWords(lengths: number[], level: number, cards: CardId[]): number {
-  const min = minimumWordLength(level);
-  const kept = lengths.filter((length) => length >= min);
-  let total = 0;
-  kept.forEach((length, index) => {
-    let points = wordPoints(length);
-    let multiplier = 1;
-    if (cards.includes("vowel")) multiplier *= 3;
-    if (cards.includes("storm") && (length === 3 || length === 4)) multiplier *= 3;
-    if (cards.includes("titan") && length >= 6) multiplier *= 4;
-    if (cards.includes("doubler")) multiplier *= 2.5;
-    if (cards.includes("avalanche") && (index + 1) % 3 === 0) multiplier *= 5;
-    // +100 is base score, so Vowel Crusher and Score Doubler multiply it.
-    // Bought at level 9 that jumps a skilled board from about 1,500 to about 9,000,
-    // and levels 10-15 become a lap. Move this +100 to after `multiplier` only
-    // together with a lower level 13-15 target, or the run can no longer be cleared.
-    if (cards.includes("god")) points += 100;
-    total += points * multiplier;
-  });
-  return Math.round(total);
+export const GOD_PER_TILE = 4;
+
+/** Shop cards. Board enchantments are applied by the board, not here. */
+export function cardMultiplier(length: number, hasVowel: boolean, cards: CardId[], scoringIndex: number): number {
+  let multiplier = 1;
+  if (cards.includes("vowel") && hasVowel) multiplier *= 3;
+  if (cards.includes("storm") && (length === 3 || length === 4)) multiplier *= 3;
+  if (cards.includes("titan") && length >= 6) multiplier *= 4;
+  if (cards.includes("doubler")) multiplier *= 2.5;
+  if (cards.includes("avalanche") && (scoringIndex + 1) % 3 === 0) multiplier *= 5;
+  return multiplier;
 }
 
 export interface ShopChoice {
@@ -153,38 +131,4 @@ export interface RunResult {
   rows: LevelRow[];
   cleared: boolean;
   diedAt: number | null;
-}
-
-/**
- * One run. The player finds the same words every level (a model, not a playtest),
- * buys from `plan` when they can afford the next card, and dies when the score misses.
- * Cards are spent before the level, the same moment as leaving the shop.
- */
-export function simulateRun(lengths: number[], plan: CardId[], stake: Stake = "apprentice"): RunResult {
-  let coins = STARTING_COINS;
-  let cards: CardId[] = [];
-  const rows: LevelRow[] = [];
-
-  for (let level = 1; level <= RUN_LEVELS; level += 1) {
-    const choice = buyNext(coins, cards, plan);
-    coins = choice.coins;
-    cards = choice.cards;
-    const target = levelTarget(level, stake);
-    const score = scoreWords(lengths, level, cards);
-    const cleared = score >= target && lengths.some((length) => length >= minimumWordLength(level));
-    rows.push({
-      level,
-      minLength: minimumWordLength(level),
-      target,
-      score,
-      coins,
-      bought: choice.bought,
-      cards: [...cards],
-      cleared,
-    });
-    if (!cleared) return { rows, cleared: false, diedAt: level };
-    coins += clearReward(level);
-  }
-
-  return { rows, cleared: true, diedAt: null };
 }
