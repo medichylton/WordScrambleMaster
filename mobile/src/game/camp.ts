@@ -29,7 +29,7 @@ export const BOSSES: Record<BossId, { name: string; line: string }> = {
   drip: { name: "The Drip", line: "After each word, one extra letter falls off." },
   seal: { name: "The Seal", line: "Vowels score 0. A wild read as a vowel counts." },
   grudge: { name: "The Grudge", line: "The dearest relic sleeps this floor." },
-  climb: { name: "The Climb", line: "The goal is \u00d71.5, rounded." },
+  climb: { name: "The Climb", line: "The goal is ×1.5, rounded." },
 };
 
 export interface BuildPicture {
