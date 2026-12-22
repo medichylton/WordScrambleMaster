@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Word Scramble Master",
+    "slug": "word-scramble-master",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "backgroundColor": "#0F380F",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.madebyhy.wordscramble"
+    },
+    "android": {
+      "package": "com.madebyhy.wordscramble"
+    }
+  }
+}
